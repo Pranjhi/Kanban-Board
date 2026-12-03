@@ -1,19 +1,13 @@
 import React from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'; 
-import { faExclamationCircle, faCheckCircle } from '@fortawesome/free-solid-svg-icons'; 
+
 function Card({ ticket }) {
+  const done = ticket.status === 'Done' || ticket.status === 'Completed';
   return (
     <div className="card">
-      {ticket.status === 'Open' ? (
-        <FontAwesomeIcon icon={faExclamationCircle} color="red" />
-      ) : (
-        <FontAwesomeIcon icon={faCheckCircle} color="green" />
-      )}
-
+      <i className={`fa fa-${done ? 'check-circle' : 'clock-o'}`} role="img" aria-label={`Status: ${ticket.status || 'Unassigned'}`} />
       <h3>{ticket.title}</h3>
       <p>{ticket.description}</p>
     </div>
   );
 }
-
 export default Card;
