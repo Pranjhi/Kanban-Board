@@ -1,0 +1,7 @@
+{
+  "framework": "create-react-app",
+  "installCommand": "npm ci --legacy-peer-deps",
+  "buildCommand": "npm run build",
+  "outputDirectory": "build",
+  "rewrites": [{"source": "/((?!static/|favicon.ico|manifest.json|robots.txt).*)", "destination": "/index.html"}]
+}
