@@ -10,4 +10,4 @@ Violet denotes selection/actions; muted gold denotes work in progress; soft gree
 
 Motion is confined to dialog entrances, drag feedback, progress changes and sidebar changes. prefers-reduced-motion removes CSS animation and transition. Editing controls remain keyboard accessible, dialogs contain focus and restore it on close, and the command shortcut does not create nested dialogs.
 
-Screenshot evidence: docs/screenshots/board-light.jpg, board-dark.jpg and board-mobile.jpg. Tablet override capture did not match the requested viewport and is not accepted as validation evidence. Test that breakpoint in a real browser before claiming complete device coverage.
+Screenshot evidence: docs/screenshots/board-light.jpg, board-dark.jpg and board-mobile.jpg. An initial tablet override did not target the intended tab; the production app was subsequently verified at an actual 820×1180 CSS viewport, with document width 820 and no page overflow. The corrected capture is docs/screenshots/board-tablet.jpg.

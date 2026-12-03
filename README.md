@@ -7,10 +7,13 @@ A focused product workspace built from the original QuickSell Kanban application
 ![Tandem board in light mode](docs/screenshots/board-light.jpg)
 
 <details>
-<summary>Dark theme and mobile</summary>
+<summary>Dark theme, mobile and tablet</summary>
 
 ![Tandem board in dark mode](docs/screenshots/board-dark.jpg)
 <img src="docs/screenshots/board-mobile.jpg" width="390" alt="Tandem board on a mobile viewport" />
+
+
+![Tandem on an 820px tablet viewport](docs/screenshots/board-tablet.jpg)
 
 </details>
 
