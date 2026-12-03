@@ -1,158 +1,79 @@
 import React, { useEffect, useState } from 'react';
+import 'font-awesome/css/font-awesome.min.css';
 import './App.css';
 import Card from './card';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCaretDown, faCaretUp, faUser, faList, faFlag, faSortAlphaUp, faSortAlphaDown } from '@fortawesome/free-solid-svg-icons';
+import { buildColumns } from './board';
+
 function KanbanBoard() {
   const [tickets, setTickets] = useState([]);
+  const [users, setUsers] = useState([]);
   const [grouping, setGrouping] = useState('user');
   const [sorting, setSorting] = useState('priority');
+  const [isDisplayed, setDisplay] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    fetch('https://api.quicksell.co/v1/internal/frontend-assignment')
-      .then((response) => response.json())
-      .then((data) => setTickets(data.tickets)); 
+    const controller = new AbortController();
+    async function loadTickets() {
+      try {
+        const response = await fetch('https://api.quicksell.co/v1/internal/frontend-assignment', { signal: controller.signal });
+        if (!response.ok) throw new Error('Unable to load tickets. Please try again later.');
+        const data = await response.json();
+        if (!Array.isArray(data.tickets) || !Array.isArray(data.users)) {
+          throw new Error('The ticket service returned an unexpected response.');
+        }
+        if (!controller.signal.aborted) {
+          setTickets(data.tickets);
+          setUsers(data.users);
+        }
+      } catch (failure) {
+        if (!controller.signal.aborted) setError(failure.message || 'Unable to load tickets.');
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+    loadTickets();
+    return () => controller.abort();
   }, []);
 
-  const groupTickets = (tickets) => {
-    if (grouping === 'user') {
-      const grouped = {};
-  
-      tickets.forEach((ticket) => {
-        const user = ticket.user || 'Unassigned';
-        if (!grouped[user]) {
-          grouped[user] = [];
-        }
-        grouped[user].push(ticket);
-      });
-  
-      return Object.entries(grouped).map(([name, tickets]) => ({
-        name,
-        tickets,
-      }));
-    } else if (grouping === 'status') {
-      const grouped = {};
-  
-      tickets.forEach((ticket) => {
-        const status = ticket.status || 'Unassigned';
-        if (!grouped[status]) {
-          grouped[status] = [];
-        }
-        grouped[status].push(ticket);
-      });
-  
-      return Object.entries(grouped).map(([name, tickets]) => ({
-        name,
-        tickets,
-      }));
-    } else if (grouping === 'priority') {
-      const priorityGroups = {
-        4: 'Urgent',
-        3: 'High',
-        2: 'Medium',
-        1: 'Low',
-        0: 'No priority',
-      };
-  
-      const grouped = {};
-  
-      tickets.forEach((ticket) => {
-        const priority = ticket.priority;
-        const groupName = priorityGroups[priority] || 'No priority';
-  
-        if (!grouped[groupName]) {
-          grouped[groupName] = [];
-        }
-        grouped[groupName].push(ticket);
-      });
-  
-      return Object.entries(grouped).map(([name, tickets]) => ({
-        name,
-        tickets,
-      }));
-    }
-  
-    return [];
-  };
-  
-  const sortTickets = (tickets) => {
-    return [...tickets].sort((a, b) => {
-      if (sorting === 'priority') {
-        return b.priority - a.priority;
-      } else if (sorting === 'title') {
-        if (a.title && b.title) {
-          return a.title.localeCompare(b.title);
-        } else {
-          return 0; 
-        }
-      } else if (sorting === 'due-date') {
-        if (a.dueDate && b.dueDate) {
-          return new Date(a.dueDate) - new Date(b.dueDate);
-        } else if (!a.dueDate && b.dueDate) {
-          return 1; 
-        } else if (a.dueDate && !b.dueDate) {
-          return -1; 
-        } else {
-          return 0; 
-        }
-      } else if (sorting === 'created-date') {
-        if (a.createdDate && b.createdDate) {
-          return new Date(a.createdDate) - new Date(b.createdDate);
-        } else if (!a.createdDate && b.createdDate) {
-          return 1; 
-        } else if (a.createdDate && !b.createdDate) {
-          return -1; 
-        } else {
-          return 0; 
-        }
-      }
-      return 0;
-    });
-  };
-  const groupedAndSortedTickets = sortTickets(groupTickets(tickets));
-
-  const [isDisplayed, setDisplay] = useState(false);
-
+  const columns = buildColumns(tickets, users, grouping, sorting);
   return (
     <div className="kanban-board">
-    <div className="header">
-      <div className="controls">
-      <button className='display' onClick={() => setDisplay(!isDisplayed)}>
-  <FontAwesomeIcon icon={isDisplayed ? faCaretUp : faCaretDown} /> Display
-</button>
-        {isDisplayed && (
-          <span>
-            <span><FontAwesomeIcon icon={faList} /> Grouping:</span>
-            <select
-              className="select"
-              value={grouping}
-              onChange={(e) => setGrouping(e.target.value)}
-            >
-              <option value="user"><FontAwesomeIcon icon={faUser} /> User</option>
-              <option value="status"><FontAwesomeIcon icon={faFlag} /> Status</option>
-              <option value="priority"><FontAwesomeIcon icon={faSortAlphaUp} /> Priority</option>
-            </select><br></br>
-            <span><FontAwesomeIcon icon={faSortAlphaDown} /> Ordering:</span>
-            <select
-              className="select"
-              value={sorting}
-              onChange={(e) => setSorting(e.target.value)}
-            >
-              <option value="priority"><FontAwesomeIcon icon={faSortAlphaUp} /> Priority</option>
-              <option value="title"><FontAwesomeIcon icon={faSortAlphaDown} /> Title</option>
-            </select>
-          </span>
-        )}
+      <div className="header">
+        <div className="controls">
+          <button type="button" className="display" aria-expanded={isDisplayed} onClick={() => setDisplay(!isDisplayed)}>
+            <i className={`fa fa-caret-${isDisplayed ? 'up' : 'down'}`} aria-hidden="true" /> Display
+          </button>
+          {isDisplayed && (
+            <div>
+              <label>Grouping:
+                <select className="select" value={grouping} onChange={(event) => setGrouping(event.target.value)}>
+                  <option value="user">User</option>
+                  <option value="status">Status</option>
+                  <option value="priority">Priority</option>
+                </select>
+              </label>
+              <br />
+              <label>Ordering:
+                <select className="select" value={sorting} onChange={(event) => setSorting(event.target.value)}>
+                  <option value="priority">Priority</option>
+                  <option value="title">Title</option>
+                </select>
+              </label>
+            </div>
+          )}
+        </div>
       </div>
-      </div>
+      {loading && <p role="status">Loading tickets…</p>}
+      {error && <p role="alert">{error}</p>}
+      {!loading && !error && !tickets.length && <p role="status">No tickets available.</p>}
       <div className="columns">
-        {groupedAndSortedTickets.map((column) => (
-          <div className="column" key={column.name}>
+        {columns.map((column) => (
+          <section className="column" key={column.id} aria-label={column.name}>
             <h2>{column.name}</h2>
-            {column.tickets.map((ticket) => (
-              <Card key={ticket.id} ticket={ticket} />
-            ))}
-          </div>
+            {column.tickets.map((ticket) => <Card key={ticket.id} ticket={ticket} />)}
+          </section>
         ))}
       </div>
     </div>
